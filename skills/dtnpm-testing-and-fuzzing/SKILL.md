@@ -45,6 +45,16 @@ cargo check --offline --no-default-features --features "webui-remote"
 - `dtnpm/tests/bundle_inspector_test.rs`: in-memory and SQLite inspection.
 - `dtnpm-web-core/tests/iam_pbac_test.rs`: WebUI HTTP PBAC with `TestServerBuilder`.
 
+### Documentation Link Verification (GitHub Compatibility)
+
+All Markdown links must remain valid once published on GitHub (no `file://` URIs, no OS-absolute paths, no `../` escaping the repository root, no links to untracked/gitignored files, and valid `#heading` anchors). Enforced in `pre-commit` via `./scripts/check-security.sh` (or `./scripts/validate-skills.sh` in skills repos):
+```bash
+python3 ./scripts/check-doc-links.py .                 # Check all .md files in repo
+python3 ./scripts/check-doc-links.py --staged-only .   # Check staged .md files only
+python3 ./scripts/check-doc-links.py --check-external . # Also verify HTTP(S) URLs
+make check-links                                       # Workspace-wide check from root
+```
+
 ## 2. Code Coverage (`cargo-llvm-cov`)
 
 In any repository equipped with `scripts/check-coverage.sh`:

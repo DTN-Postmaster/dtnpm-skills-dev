@@ -50,6 +50,7 @@ Systematically inspect:
 ```bash
 ./scripts/check-security.sh --strict
 ```
+(`check-security.sh` also validates documentation links for GitHub compatibility via `./scripts/check-doc-links.py`.)
 Or manually if needed offline:
 ```bash
 cargo fmt --all -- --check

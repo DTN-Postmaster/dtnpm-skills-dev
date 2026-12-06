@@ -21,6 +21,7 @@ English must be used as the language for all documentation, unless the file is s
 4. **CI & Repository Hygiene**:
    - GitHub Actions must be pinned by full SHA-1 (40 characters) with `permissions: contents: read` and `step-security/harden-runner`.
    - No real secrets or keys; only amateur radio test callsigns (`F*TEST`, `N0CALL`) are allowed in examples.
+   - All Markdown links must be valid on GitHub (no `file://` URIs, no `../` escaping the repository root — use full `https://github.com/...` URLs for cross-repo links; enforced by `./scripts/check-doc-links.py` inside `./scripts/validate-skills.sh`).
 
 ## Mandatory Verification Before Commit
 

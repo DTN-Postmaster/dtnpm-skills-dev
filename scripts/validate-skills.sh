@@ -130,4 +130,7 @@ if grep -rnE 'uses:\s+[^@]+@(main|master|v[0-9]+)' .github/workflows/ >/dev/null
   exit 1
 fi
 
+echo "==> Checking documentation links (GitHub compatibility)"
+python3 ./scripts/check-doc-links.py .
+
 echo "==> All checks passed."
