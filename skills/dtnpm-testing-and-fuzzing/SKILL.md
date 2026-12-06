@@ -8,6 +8,13 @@ description: >-
 
 This skill brings together verified procedures for testing, coverage, E2E radio simulation, and fuzzing across the `dtn-postmaster` ecosystem.
 
+## 0. Mandatory Test Authoring Policy (Non-Regression Gate)
+
+No feature, UI change, or bugfix is complete without automated regression tests written and executed in the same task:
+1. **Rust Features & Codecs**: Add unit tests for every new struct, parser, store, and exclusion rule, plus an end-to-end integration test covering every exposed HTTP route (`GET`/`POST`/`PUT`/`DELETE`) and DTN service endpoint (explicitly testing `dtn://`-only stations as well as `ipn:` where applicable).
+2. **WebUI Changes**: Whenever a UI view, sub-tab, popover, or interactive control is added or modified, add or extend a Playwright E2E spec in `dtnpm-web-core/ui/tests/` asserting every rendered section and user flow, then run `pnpm build` and `pnpm test:e2e` (or `npx playwright test ...`).
+3. **Bugfixes**: Always add a regression test that fails without the fix and passes with it.
+
 ## 1. Offline Rust Test Suite and Feature Matrix
 
 All unit and integration tests must pass in offline mode (`--offline`).
@@ -49,7 +56,7 @@ In any repository equipped with `scripts/check-coverage.sh`:
 
 ## 3. WebUI E2E Tests with Playwright (`dtnpm-web-core/ui/`)
 
-Playwright specs cover `bundles.spec.ts`, `chat.spec.ts`, `files.spec.ts`, `logs.spec.ts`, `markdown.spec.ts`, `pwa.spec.ts`, `security.spec.ts`, `send-bundle.spec.ts`, `station-overview.spec.ts` on `http://127.0.0.1:8899`.
+Playwright specs cover `atlas.spec.ts`, `bundles.spec.ts`, `chat.spec.ts`, `cla-cockpit.spec.ts`, `files.spec.ts`, `logs.spec.ts`, `markdown.spec.ts`, `pwa.spec.ts`, `security.spec.ts`, `send-bundle.spec.ts`, `station-overview.spec.ts` on `http://127.0.0.1:8899`.
 
 ```bash
 cd dtnpm-web-core/ui
