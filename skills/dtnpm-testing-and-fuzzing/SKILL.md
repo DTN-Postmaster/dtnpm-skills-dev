@@ -14,6 +14,7 @@ No feature, UI change, or bugfix is complete without automated regression tests 
 1. **Rust Features & Codecs**: Add unit tests for every new struct, parser, store, and exclusion rule, plus an end-to-end integration test covering every exposed HTTP route (`GET`/`POST`/`PUT`/`DELETE`) and DTN service endpoint (explicitly testing `dtn://`-only stations as well as `ipn:` where applicable).
 2. **WebUI Changes**: Whenever a UI view, sub-tab, popover, or interactive control is added or modified, add or extend a Playwright E2E spec in `dtnpm-web-core/ui/tests/` asserting every rendered section and user flow, then run `pnpm build` and `pnpm test:e2e` (or `npx playwright test ...`).
 3. **Bugfixes**: Always add a regression test that fails without the fix and passes with it.
+4. **ADR Invariants**: Whenever an ADR supersedes an older behavior (e.g., ADR 16 replacing the background expiration reaper with synchronous LRU quota eviction), add both a runtime regression test and a deterministic static check in `scripts/check-adr-invariants.py`.
 
 ## 1. Offline Rust Test Suite and Feature Matrix
 
@@ -45,14 +46,17 @@ cargo check --offline --no-default-features --features "webui-remote"
 - `dtnpm/tests/bundle_inspector_test.rs`: in-memory and SQLite inspection.
 - `dtnpm-web-core/tests/iam_pbac_test.rs`: WebUI HTTP PBAC with `TestServerBuilder`.
 
-### Documentation Link Verification (GitHub Compatibility)
+### Documentation Link, ADR Invariant & Parity Verification
 
-All Markdown links must remain valid once published on GitHub (no `file://` URIs, no OS-absolute paths, no `../` escaping the repository root, no links to untracked/gitignored files, and valid `#heading` anchors). Enforced in `pre-commit` via `./scripts/check-security.sh` (or `./scripts/validate-skills.sh` in skills repos):
+All Markdown links must remain valid once published on GitHub (no `file://` URIs, no OS-absolute paths, no `../` escaping the repository root, no links to untracked/gitignored files, and valid `#heading` anchors). Enforced in `pre-commit` via `./scripts/check-security.sh` (or `./scripts/validate-skills.sh` in skills repos), alongside `./scripts/check-adr-invariants.py` (ADR 16 invariants, no `#[allow(deprecated)]` in production `src/`, ADR index completeness, `ui/dist` integrity) and `./scripts/check-parity.py` (cross-repo UI & script anti-duplication):
 ```bash
 python3 ./scripts/check-doc-links.py .                 # Check all .md files in repo
 python3 ./scripts/check-doc-links.py --staged-only .   # Check staged .md files only
 python3 ./scripts/check-doc-links.py --check-external . # Also verify HTTP(S) URLs
-make check-links                                       # Workspace-wide check from root
+python3 ./scripts/check-adr-invariants.py .            # Check ADR & ui/dist invariants
+python3 ./scripts/check-parity.py                      # Check cross-repo UI/script parity
+make check-all                                         # Workspace-wide check from root
+make install-hooks                                     # Install pre-commit hooks across repos
 ```
 
 ## 2. Code Coverage (`cargo-llvm-cov`)
@@ -67,6 +71,8 @@ In any repository equipped with `scripts/check-coverage.sh`:
 ## 3. WebUI E2E Tests with Playwright (`dtnpm-web-core/ui/`)
 
 Playwright specs cover `atlas.spec.ts`, `bundles.spec.ts`, `chat.spec.ts`, `cla-cockpit.spec.ts`, `files.spec.ts`, `logs.spec.ts`, `markdown.spec.ts`, `pwa.spec.ts`, `security.spec.ts`, `send-bundle.spec.ts`, `station-overview.spec.ts` on `http://127.0.0.1:8899`.
+
+`dtnpm-web-core/ui` resolves module views (`ChatView`, `FilesView`, `SenmlView`, `RegoRoutingView`) directly from sibling `dtnpm-mod-*/ui/src/` via `@dtnpm/mod-*-ui` Vite aliases (no npm publishing required); always run `pnpm build` after UI edits so `ui/dist/` stays fresh.
 
 ```bash
 cd dtnpm-web-core/ui

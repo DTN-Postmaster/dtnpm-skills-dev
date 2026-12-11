@@ -32,6 +32,7 @@ Search in production code (`src/`, excluding `#[cfg(test)]` and `tests/`):
 rg -n '\.(unwrap|expect)\(|panic!\(|todo!\(|unimplemented!\(|unsafe\s*\{' src/
 ```
 Every `.unwrap()` or `.expect()` in production code must be replaced with typed error propagation (`?`, `map_err`, `ok_or_else`) or verified via `clippy::unwrap_used` and `clippy::panic`.
+- **ADR Superseding & Deprecation Discipline**: Verify no `#[allow(deprecated)]` or `#[allow(warnings)]` in production `src/` and no calls to deprecated ADR-superseded entrypoints (such as `spawn_expiration_reaper`, superseded by ADR 16).
 
 ### 2. Auditing Input Boundaries and Memory Bounds
 
@@ -50,7 +51,7 @@ Systematically inspect:
 ```bash
 ./scripts/check-security.sh --strict
 ```
-(`check-security.sh` also validates documentation links for GitHub compatibility via `./scripts/check-doc-links.py`.)
+(`check-security.sh` also validates GitHub-compatible documentation links via `./scripts/check-doc-links.py`, ADR & anti-regression invariants + `ui/dist` integrity via `./scripts/check-adr-invariants.py`, and cross-repo UI/script anti-duplication via `./scripts/check-parity.py`.)
 Or manually if needed offline:
 ```bash
 cargo fmt --all -- --check
