@@ -15,6 +15,7 @@ No feature, UI change, or bugfix is complete without automated regression tests 
 2. **WebUI Changes**: Whenever a UI view, sub-tab, popover, or interactive control is added or modified, add or extend a Playwright E2E spec in `dtnpm-web-core/ui/tests/` asserting every rendered section and user flow, then run `pnpm build` and `pnpm test:e2e` (or `npx playwright test ...`).
 3. **Bugfixes**: Always add a regression test that fails without the fix and passes with it.
 4. **ADR Invariants**: Whenever an ADR supersedes an older behavior (e.g., ADR 16 replacing the background expiration reaper with synchronous LRU quota eviction), add both a runtime regression test and a deterministic static check in `scripts/check-adr-invariants.py`.
+5. **CLA Lifecycle & Config Persistence (`dtnpm/adr/0026-cla-lifecycle-invariants-and-lossless-config-persistence.md`)**: Any change to CLA lifecycle, `ContactCoordinator`, or config persistence must include regression tests covering `toml_edit` comment/formatting preservation, persist-first rollback on I/O failure, runtime structure reuse across disable/enable & pause/resume (no reinstantiation), immediate TX abort & inbound rejection, CLA-to-peer cascading, exponential backoff with jitter + reset on connect/pause/disable, and dormant schedule/one-shot startup with mid-window catch-up.
 
 ## 1. Offline Rust Test Suite and Feature Matrix
 

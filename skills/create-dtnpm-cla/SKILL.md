@@ -40,6 +40,19 @@ Update `Cargo.toml` (`package.name`, `[lib]`, `[[bin]]`) and `src/main.rs`.
   - Send to the driver with `tokio::time::timeout` to prevent indefinite blocking of the BPA, then return `ForwardBundleResult`.
 - **Reception**: the driver delivers incoming bundles to the BPA via `sink.dispatch(node_id, Some(&cla_addr), &mut bundle_data).await`.
 
+### 2b. CLA Lifecycle, Backoff & Config Invariants (`dtnpm/adr/0026-cla-lifecycle-invariants-and-lossless-config-persistence.md`)
+
+Every CLA and its `dtnpm` integration must enforce these seven invariants:
+1. **Exponential Backoff with Jitter**: Retry every failed transport/modem connection and every failed peer dial (continuous, scheduled windows, and manual `open-window`) using exponential backoff with jitter. Reset backoff on successful connection and on pause/disable; support optional `max_retries` where applicable, and stop retries unconditionally when a bounded scheduled window expires.
+2. **Disable/Enable (Persist-First)**: Persist `enabled` changes atomically first (`.tmp` `0600` -> `fsync` -> `rename`) before mutating runtime state; abort without runtime changes if disk persistence fails. Disabling a CLA sets only `cla.enabled = false` and preserves individual `peer.enabled` flags.
+3. **Pause/Resume (Runtime-Only)**: `PAUSED_BY_USER` is strictly runtime-only and must never modify the configuration file.
+4. **Immediate Abort & Full Silence**: Both `DISABLED` and `PAUSED_BY_USER` must immediately abort active TX/sessions (protecting radio hardware), stop outbound dials/schedules, and reject inbound connections.
+5. **Lossless Config Persistence (`toml_edit`)**: All runtime TOML config mutations must patch in-place with `toml_edit` (never `toml::Value` / `serde` re-serialization) to preserve user comments and formatting. `config.toml` is canonical; `.yaml` hot-writes are legacy best-effort and must emit a `warn!`.
+6. **CLA-to-Peer Cascading & In-Place Structure Reuse**:
+   - Aborting, pausing, or disabling a CLA cascades immediately to all its peers (abort sessions, reset backoff, stop coordinators, withdraw BPA peer routes). `Resume CLA` clears `PAUSED_BY_USER` on the CLA and all enabled peers (keeping `peer.enabled = false` peers disabled).
+   - Never drop, unregister, or reinstantiate `Cla`, `Driver`, `ObservedCla`, BPA `Sink`, `ContactCoordinator`, or peer state slots on lifecycle toggles. Pre-instantiate `enabled = false` CLAs dormant in `DISABLED` at boot so the first Enable follows the exact same path. (Structural edits/deletions remain separate `409 SESSION_ACTIVE_LOCK`-guarded operations.)
+7. **Schedule & One-Shot Startup (Mid-Window Catch-Up)**: At daemon startup, scheduled and one-shot CLAs register dormant structures and enter `IDLE_SCHEDULED` / `IDLE_MANUAL` (no dials, no modem subprocess) unless startup occurs strictly inside an active window (**mid-window catch-up** for the remaining duration). Only continuous/always-on CLAs start unconditionally at boot.
+
 ### 3. Network, RF, and Default Authentication Security
 
 Every new CLA must adhere to the ecosystem's safeguards:
