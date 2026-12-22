@@ -10,7 +10,7 @@ This skill describes creating a BPv7 Convergence Layer Adapter (CLA) compatible 
 
 ## Architecture of a `dtnpm-cla-*` CLA
 
-A CLA lives in its own repository (`dtnpm-cla-<protocol>`) and follows either the `lib.rs` + `main.rs` hybrid pattern (standalone gRPC/UDS daemon + embedded library) or the library-only embedded pattern (e.g., `dtnpm-cla-cscl-bluetooth` embedded in `dtnpm` via `cla-bluetooth`, with no `[[bin]]` target):
+A CLA lives in its own repository (`dtnpm-cla-<protocol>`) and follows either the `lib.rs` + `main.rs` hybrid pattern (standalone gRPC/UDS daemon + embedded library) or the library-only embedded pattern (e.g., `dtnpm-cla-cscl-bluetooth` embedded in `dtnpm` via `cla-bluetooth`, or `dtnpm-cla-aprs-kiss` embedded via `cla-aprs`, with no `[[bin]]` target):
 - `src/cla.rs`: implementation of the `hardy_bpa::cla::Cla` trait (`on_register`, `on_unregister`, `forward`) plus control methods (`cla_init`, `register_peer`, `disconnect`, `close`, `peer_resolver`).
 - `src/driver.rs`: asynchronous loop managing the physical/network link (UDP, TCP, KISS/TNC, serial, AX.25, ARQ, Bluetooth RFCOMM/SPP) via bounded `tokio::sync::mpsc` channels. Offload blocking dials to `TaskPool` so the driver event loop never stalls.
 - `src/config.rs`: TOML/YAML configuration schema with strict parameter validation and explicit opt-ins.
@@ -68,6 +68,10 @@ Every new CLA must adhere to the ecosystem's safeguards:
   - Require link-layer pairing/authentication (`require-authentication = true` by default).
   - Cap concurrent active sessions (`max-sessions`) and evict non-static peer state on disconnect.
   - Install `libdbus-1-dev` and `pkg-config` in Ubuntu CI workflows when depending on `bluer`.
+- **APRS / AX.25 KISS gateways (`dtnpm-cla-aprs-kiss`)**:
+  - Require local callsign identification, enforce anti-echo, `ack`/`rej` filtering, bounded deduplication, and shared RF leaky-bucket pacing before bundle admission.
+  - Gate unauthenticated RF-to-BPv7 translation behind a dedicated fail-closed pre-bundle Rego policy (`package dtn.aprs.ingress` with `#[serde(deny_unknown_fields)]`), strictly separated from `dtn.routing`, with non-bypassable Rust anti-amplification ceilings (`max-spray-quota`, `max-lifetime-secs`, `max-hop-limit`).
+  - Never sign unauthenticated inbound RF frames with the local station's outbound BPSec key (keep them `AuthStatus::Unsigned` for `VerifyPolicy::Warn` / `Strict` honesty).
 - **Session & FSM (ARQ/LTP links)**:
   - Bound the maximum number of active sessions and the lifetime of an orphaned session to prevent memory exhaustion (DoS) attacks.
 

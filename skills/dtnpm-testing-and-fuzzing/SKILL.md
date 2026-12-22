@@ -44,6 +44,7 @@ cargo check --offline --no-default-features --features "webui-remote"
 - `dtnpm/tests/iam_integration_test.rs`: PBAC, users, sessions, gRPC/UDS.
 - `dtnpm/tests/bpsec_chat_files_test.rs`: BPSec signing and verification on chat and files.
 - `dtnpm/tests/ham_server_test.rs`: TOML/YAML parity and CLA initialization.
+- `dtnpm/tests/aprs_kiss_cla_test.rs`: APRS KISS CLA Phase 1 `/chat`, Phase 2 SenML ingress, `explicit-destinations`, upstream Rego filters, and ADR 0026 lifecycle invariants.
 - `dtnpm/tests/bundle_inspector_test.rs`: in-memory and SQLite inspection.
 - `dtnpm-web-core/tests/iam_pbac_test.rs`: WebUI HTTP PBAC with `TestServerBuilder`.
 
@@ -109,6 +110,8 @@ Run from `dtnpm/` after building the binaries (`cargo build --workspace`).
 
 The verified fuzz targets in the ecosystem target critical binary decoders and state engines:
 
+- **`dtnpm-cla-aprs-kiss`**:
+  - `fuzz_aprs_decoders` (`fuzz/fuzz_targets/fuzz_aprs_decoders.rs`): KISS stream deframing, AX.25 UI decoding, APRS message/weather/telemetry/metadata parsing, SenML JSON encoding, and ASCII transliteration sanitization.
 - **`dtnpm-cla-hqfbp-kiss`**:
   - `cla_stream` (`fuzz/fuzz_targets/cla_stream.rs`)
 - **`dtnpm-cla-ltp-kiss`**:
