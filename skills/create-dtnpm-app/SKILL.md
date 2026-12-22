@@ -78,6 +78,13 @@ If the application is to be embedded or listed in `dtnpm`:
 - Add the optional dependency in `dtnpm/Cargo.toml` under `[features]` (or a dedicated `desktop` / `amsat` profile depending on the target).
 - Do not expose duplicate binaries if its own repository already distributes it.
 
+### 8. Ecosystem & Release Checklist
+
+Whenever a new DTN application repository is created or integrated:
+- Add the new repository to the GitHub organization profile `.github/profile/README.md` (`DTN-Postmaster/.github`) under **Ecosystem Repositories** (and update **Deployment Profiles** if included in `desktop` or other profiles).
+- Register the repository in `dtnpm/scripts/release.sh` if it participates in coordinated releases.
+- Update `dtnpm/README.md`, `dtnpm/AGENTS.md`, and operator/developer skills (`dtnpm-skills`, `dtnpm-skills-dev`).
+
 ## Mandatory Verification
 
 ```bash

@@ -87,6 +87,13 @@ When the CLA is ready to be embedded in the unified binary:
 - Add a feature `cla-<protocol> = ["node", "dep:dtnpm-cla-<protocol>"]` in `dtnpm/Cargo.toml`.
 - Wire its configuration under `[[clas]]` in `dtnpm`.
 
+### 7. Ecosystem & Release Checklist
+
+Whenever a new CLA repository is created or integrated:
+- Add the new repository to the GitHub organization profile `.github/profile/README.md` (`DTN-Postmaster/.github`) under **Ecosystem Repositories** (and update **Deployment Profiles** if included in `desktop` or other profiles).
+- Register the repository in `dtnpm/scripts/release.sh` if it participates in coordinated releases.
+- Update `dtnpm/README.md`, `dtnpm/AGENTS.md`, and operator/developer skills (`dtnpm-skills`, `dtnpm-skills-dev`).
+
 ## Mandatory Verification
 
 ```bash
