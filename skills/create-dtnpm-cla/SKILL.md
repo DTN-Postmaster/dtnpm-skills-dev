@@ -10,12 +10,14 @@ This skill describes creating a BPv7 Convergence Layer Adapter (CLA) compatible 
 
 ## Architecture of a `dtnpm-cla-*` CLA
 
-A CLA lives in its own repository (`dtnpm-cla-<protocol>`) and follows the `lib.rs` + `main.rs` hybrid pattern:
+A CLA lives in its own repository (`dtnpm-cla-<protocol>`) and follows either the `lib.rs` + `main.rs` hybrid pattern (standalone gRPC/UDS daemon + embedded library) or the library-only embedded pattern (e.g., `dtnpm-cla-cscl-bluetooth` embedded in `dtnpm` via `cla-bluetooth`, with no `[[bin]]` target):
 - `src/cla.rs`: implementation of the `hardy_bpa::cla::Cla` trait (`on_register`, `on_unregister`, `forward`) plus control methods (`cla_init`, `register_peer`, `disconnect`, `close`, `peer_resolver`).
-- `src/driver.rs`: asynchronous loop managing the physical/network link (UDP, TCP, KISS/TNC, serial, AX.25, ARQ) via bounded `tokio::sync::mpsc` channels.
+- `src/driver.rs`: asynchronous loop managing the physical/network link (UDP, TCP, KISS/TNC, serial, AX.25, ARQ, Bluetooth RFCOMM/SPP) via bounded `tokio::sync::mpsc` channels. Offload blocking dials to `TaskPool` so the driver event loop never stalls.
 - `src/config.rs`: TOML/YAML configuration schema with strict parameter validation and explicit opt-ins.
 - `src/error.rs`: typed error enum (`thiserror`) without panics.
-- `src/main.rs`: standalone daemon connecting to the BPA via `GrpcBpaClient::with_auth` / `BpaClient::as_registration`.
+- `src/main.rs`: standalone daemon connecting to the BPA via `GrpcBpaClient::with_auth` / `BpaClient::as_registration` (omit for library-only embedded CLAs).
+
+For reliable bidirectional byte-stream transports (Mercury ARQ, Bluetooth RFCOMM/SPP, hardware-flow-controlled UART), reuse the shared `dtnpm-cscl` crate (`draft-f4jxq-dtn-cscl-02`: COBS framing, CRC-16/CCITT-FALSE, `CsclConfig`, and `CsclSession`).
 
 ## Instantiation Steps
 
@@ -62,6 +64,10 @@ Every new CLA must adhere to the ecosystem's safeguards:
   - If an unauthenticated mode exists for development or already-encrypted links (WireGuard/VPN), require an explicit opt-in (e.g., `--allow-unauthenticated-udp` or `--allow-unauthenticated-bps-opt-in`) accompanied by a clearly visible `warn!` log.
 - **Amateur radio identification (RF / KISS / AX.25 / ARQ links)**:
   - Require the local callsign (`callsign` / `--require-callsign`) by default; only allow unidentified RF traffic via an explicit opt-in (`--allow-unidentified-rf` pattern used in `dtnpm-cla-hqfbp-kiss` and `dtnpm-cla-mercury-arq`).
+- **Bluetooth RFCOMM / SPP links (`dtnpm-cla-cscl-bluetooth`)**:
+  - Require link-layer pairing/authentication (`require-authentication = true` by default).
+  - Cap concurrent active sessions (`max-sessions`) and evict non-static peer state on disconnect.
+  - Install `libdbus-1-dev` and `pkg-config` in Ubuntu CI workflows when depending on `bluer`.
 - **Session & FSM (ARQ/LTP links)**:
   - Bound the maximum number of active sessions and the lifetime of an orphaned session to prevent memory exhaustion (DoS) attacks.
 
